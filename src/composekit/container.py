@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 
 Volume = str | dict[str, object]
 
@@ -33,10 +33,13 @@ class Container:
     depends_on: list[str] | None = None
     labels: list[str] | dict[str, str] | None = None
     healthcheck: dict[str, object] | None = None
+    _order: list[str] = field(
+        default_factory=list, init=False, repr=False, compare=False
+    )
 
     @classmethod
     def fields(cls) -> list[str]:
-        return list(field.name for field in fields(cls))
+        return [f.name for f in fields(cls) if not f.name.startswith("_")]
 
     @classmethod
     def from_dict(cls, data: Mapping[str, object]) -> Container:
@@ -46,18 +49,20 @@ class Container:
 
         container = cls(image=image)
         for key, value in data.items():
-            if key == "image":
-                continue
-
             if key in cls.fields():
-                setattr(container, key, value)
+                container._order.append(key)
+                if key != "image":
+                    setattr(container, key, value)
 
         return container
 
     def to_dict(self) -> dict[str, object]:
+        keys = self._order + [
+            key for key in self.fields() if key not in self._order
+        ]
         return {
             key: getattr(self, key)
-            for key in self.fields()
+            for key in keys
             if getattr(self, key) is not None
         }
 

@@ -129,13 +129,13 @@ class TestGenerate(unittest.TestCase):
         self.assertEqual(result["volumes"], ["/bind/web:/config"])
         self.assertEqual(result["networks"], ["cloud"])
 
-    def test_container_to_dict_uses_field_order(self) -> None:
+    def test_container_to_dict_preserves_placement(self) -> None:
         container = Container.from_dict(
             {"folder": "web", "image": "nginx", "ports": ["80:80"]}
         )
         self.assertEqual(
             list(container.to_dict()),
-            ["image", "folder", "ports"],
+            ["folder", "image", "ports"],
         )
 
     def test_handle_volumes_with_full_capitalize(self) -> None:
